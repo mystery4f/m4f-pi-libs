@@ -5,7 +5,15 @@
  * @author mystery4f <40482524+mystery4f@users.noreply.github.com>
  */
 
-export type PageThemeToken = "accent" | "muted" | "warning" | "success" | "error" | "text";
+export type PageThemeToken =
+  | "accent"
+  | "muted"
+  | "warning"
+  | "success"
+  | "error"
+  | "text"
+  | "border"
+  | "title";
 
 export interface SettingsPageTheme {
   fg(token: PageThemeToken, text: string): string;

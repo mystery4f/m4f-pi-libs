@@ -1,3 +1,22 @@
+export * from "./editor-document.js";
+export type {
+  EditorEditView,
+  EditorFinishResult,
+  EditorKeybindings,
+  EditorPage,
+  EditorRow,
+  EditorSaveOutcome,
+  EditorSaveResult,
+  EditorSnapshot,
+  EditorStatus,
+  EditorSummaryFormatter,
+  EditorValueFormatter,
+  SettingsEditorFormatContext,
+  SettingsEditorModelOptions,
+} from "./editor-model.js";
+export { editorTabsFor, SettingsEditorModel } from "./editor-model.js";
+export type { EditorRenderHooks, SettingsEditorPanelOptions } from "./editor-render.js";
+export { SettingsEditorPanel, stripEditorAnsi } from "./editor-render.js";
 export type {
   ControlInteraction,
   SettingsPage,

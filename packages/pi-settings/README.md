@@ -36,6 +36,22 @@ Nested object properties become dotted leaf keys (for example `shortcuts.tasks`)
 validation keywords `type`, `enum`, `default`, `minimum`, `maximum`, `minLength` and `maxLength`
 are honored.
 
+
+
+Collections use the same annotation vocabulary plus container-specific keys:
+
+| Annotation | Where | Meaning |
+| --- | --- | --- |
+| `x-control` | container | `list`, `map`, `object` or `checklist`; recognized directly by the schema reader. |
+| `x-item-noun` | list/map | Noun used in add prompts and rows (for example `domain`). |
+| `x-remove-when-empty` | list/checklist | Remove the parent key when the last value is removed. |
+| `x-item-validator`, `x-key-validator`, `x-value-validator` | list/map | Named validator resolved through `readSettingsSchema(root, { validators })`. |
+| `x-add-template` | map | Initial object stored when a map entry is created. |
+| `x-entry-summary-field` | map | Entry field used as the map row summary. |
+| `x-optional`, `x-validate`, `x-needs-parent` | leaf | Optional-empty handling, named validator and enum dependency note. |
+| `x-title` | collection | Grid title override when the default title differs from `x-label`. |
+
+Nullable `object` collections accept a `oneOf` with a `{"type":"null"}` branch; the editor can clear them with `c`.
 ## Core usage
 
 ```ts
@@ -111,3 +127,31 @@ const intent = page.dispatch({ type: "enter" }, { effective: resolved.effective 
 - Themes implement `SettingsPageTheme` (`fg`, `bold`, `inverse`); `PLAIN_SETTINGS_THEME` emits no
   ANSI. Text helpers `stripAnsi`, `visibleWidth`, `truncateToWidth` and `padEndToWidth` handle
   CJK/emoji widths and preserve ANSI sequences.
+
+
+## Collections and editor usage
+
+`readSettingsSchema` also parses collection controls into `schema.entries` and
+`schema.node(key)`. Schema-driven draft editing lives in `@mystery4f/pi-settings/ui`:
+
+```ts
+import { SettingsEditorModel, SettingsEditorPanel } from "@mystery4f/pi-settings/ui";
+
+const model = new SettingsEditorModel({
+  document: draftDocument,
+  schema,
+  keybindings,
+  save: async (next) => ({ ok: true, value: { changed: next !== document } }),
+  requestRender,
+});
+const panel = new SettingsEditorPanel({ theme, model, configPath: "/path/config.json", hooks });
+```
+
+- `SettingsEditorModel` owns the page stack (root tabs, list/map/fields/checklist pages), inline edit
+  buffers, validation messages, dirty tracking, save and second-cancel discard.
+- `SettingsEditorPanel.render(width)` renders the framed editor with tabs, status and edit footer;
+  hosts may pass `EditorRenderHooks` to customize titles, hints, banners, map/root row text and field
+  labels/values without forking the state machine.
+- Low-level helpers in `@mystery4f/pi-settings/ui` edit draft documents in place (`setPath`,
+  `getPath`, `deletePath`, `appendListValue`, `setListValue`, `deleteListValue`, `appendMapEntry`,
+  `setMapEntryValue`, `renameMapEntry`, `deleteMapEntry`, `toggleChecklistValue`).

@@ -157,9 +157,15 @@ describe("readSettingsSchema", () => {
   it("rejects unsupported schema types and non-boolean x-reload", () => {
     expect(() =>
       miniSchema({
-        a: { type: "null", "x-label": "A", "x-summary": "", "x-group": "g", "x-control": "text" },
+        a: {
+          type: "function",
+          "x-label": "A",
+          "x-summary": "",
+          "x-group": "g",
+          "x-control": "text",
+        },
       }),
-    ).toThrow(/unsupported schema type "null"/);
+    ).toThrow(/unsupported schema type "function"/);
     expect(() =>
       miniSchema({
         a: {

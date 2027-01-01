@@ -1,8 +1,9 @@
 /**
  * Reads one JSON Schema fragment into the descriptors a settings host needs:
- * groups, leaves (addressed by dotted key), platform filtering and per-leaf
- * value validation. Unknown `x-` annotations are ignored; annotations this
- * module understands are documented in the package README.
+ * groups, root entries (leaves and collections), leaves (addressed by dotted
+ * key), platform filtering and per-leaf value validation. Unknown `x-`
+ * annotations are ignored; annotations this module understands are documented
+ * in the package README.
  *
  * @author mystery4f <40482524+mystery4f@users.noreply.github.com>
  */
@@ -11,6 +12,9 @@
 export interface JsonSchemaNode {
   readonly type?: string | readonly string[];
   readonly properties?: Readonly<Record<string, JsonSchemaNode>>;
+  readonly additionalProperties?: JsonSchemaNode | boolean;
+  readonly items?: JsonSchemaNode;
+  readonly oneOf?: readonly JsonSchemaNode[];
   readonly enum?: readonly unknown[];
   readonly default?: unknown;
   readonly minimum?: number;
@@ -23,7 +27,22 @@ export interface JsonSchemaNode {
 /** Built-in controls every host accepts without registering extra names. */
 export const BUILTIN_CONTROLS = ["toggle", "enum", "number", "text"] as const;
 
-const SUPPORTED_TYPES = ["boolean", "string", "integer", "number", "array", "object"] as const;
+/** Container controls the schema reader recognises itself. */
+export const CONTAINER_CONTROLS = ["list", "map", "object", "checklist"] as const;
+export type ContainerControl = (typeof CONTAINER_CONTROLS)[number];
+
+const SUPPORTED_TYPES = [
+  "boolean",
+  "string",
+  "integer",
+  "number",
+  "array",
+  "object",
+  "null",
+] as const;
+
+/** Validates a raw edit string; returns an error sentence or `undefined`. */
+export type SettingValidator = (value: string) => string | undefined;
 
 /** One display group: a heading, its tab label and the leaves placed in it. */
 export interface SettingGroup {
@@ -50,22 +69,68 @@ export interface SettingLeaf {
   readonly default?: unknown;
   /** The sentence fragment a validation error uses (`must be …`). */
   readonly error?: string;
+  /** Display position among its siblings; undefined keeps schema order. */
+  readonly order?: number;
+  /** Whether an empty text value removes the key instead of failing. */
+  readonly optional?: boolean;
+  /** Host-supplied edit validator resolved from `x-validate`. */
+  readonly validate?: SettingValidator;
+  /** Message shown when an enum edit needs the parent value first. */
+  readonly requiresParentMessage?: string;
   /** The original schema node, kept for host-specific introspection. */
   readonly schema: JsonSchemaNode;
+}
+
+/** A collection leaf: list, keyed map, nullable/nested object or checklist. */
+export interface SettingCollection {
+  readonly kind: "collection";
+  readonly key: string;
+  readonly label: string;
+  readonly summary: string;
+  readonly group: string;
+  readonly control: ContainerControl;
+  readonly title: string;
+  readonly order?: number;
+  readonly schema: JsonSchemaNode;
+  readonly optional: boolean;
+  readonly nullable: boolean;
+  readonly removeWhenEmpty: boolean;
+  readonly fieldSummary: "join" | "count";
+  readonly values?: readonly unknown[];
+  readonly itemValidator?: SettingValidator;
+  readonly keyValidator?: SettingValidator;
+  readonly valueValidator?: SettingValidator;
+  readonly itemNoun?: string;
+  readonly entrySummaryField?: string;
+  readonly addTemplate?: unknown;
+  readonly fields?: readonly SettingNode[];
+}
+
+export type SettingNode = SettingLeaf | SettingCollection;
+
+export function isSettingCollection(node: SettingNode): node is SettingCollection {
+  return (node as SettingCollection).kind === "collection";
 }
 
 /** The parsed settings schema. */
 export interface SettingsSchema {
   readonly groups: readonly SettingGroup[];
+  /** Root panel entries: flattened leaves and collections in display order. */
+  readonly entries: readonly SettingNode[];
   readonly leaves: readonly SettingLeaf[];
   /** The leaf behind a dotted key; throws for keys the schema lacks. */
   leaf(key: string): SettingLeaf;
   leafOrUndefined(key: string): SettingLeaf | undefined;
+  /** Any descriptor by key, including nested object and collection children. */
+  node(key: string): SettingNode;
+  nodeOrUndefined(key: string): SettingNode | undefined;
 }
 
 export interface ReadSettingsSchemaOptions {
   /** Extra `x-control` names the host handles on its own (e.g. `shortcut`). */
   readonly controls?: readonly string[];
+  /** Validator functions named by `x-validate`, `x-item-validator`, etc. */
+  readonly validators?: Readonly<Record<string, SettingValidator>>;
 }
 
 /** Why a value failed the leaf's schema. */
@@ -78,6 +143,17 @@ export type ValidationFailure =
   | { readonly reason: "maxLength"; readonly maxLength: number };
 
 export type ValidationResult = { readonly ok: true } | ({ readonly ok: false } & ValidationFailure);
+
+interface ParseContext {
+  readonly groupIds: ReadonlySet<string>;
+  readonly controls: ReadonlySet<string>;
+  readonly options: ReadSettingsSchemaOptions;
+}
+
+interface InheritedAnnotations {
+  readonly group: string;
+  readonly summary: string;
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -94,6 +170,37 @@ function optionalString(node: JsonSchemaNode, key: string, context: string): str
   if (value === undefined) return undefined;
   if (typeof value !== "string") throw new Error(`${context}: "${key}" must be a string`);
   return value;
+}
+
+function optionalBoolean(node: JsonSchemaNode, key: string, context: string): boolean | undefined {
+  const value = node[key];
+  if (value === undefined) return undefined;
+  if (typeof value !== "boolean") throw new Error(`${context}: "${key}" must be a boolean`);
+  return value;
+}
+
+function optionalNumber(node: JsonSchemaNode, key: string, context: string): number | undefined {
+  const value = node[key];
+  if (value === undefined) return undefined;
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    throw new Error(`${context}: "${key}" must be a number`);
+  }
+  return value;
+}
+
+function readValidator(
+  node: JsonSchemaNode,
+  key: string,
+  context: string,
+  validators: Readonly<Record<string, SettingValidator>> | undefined,
+): SettingValidator | undefined {
+  const name = optionalString(node, key, context);
+  if (name === undefined) return undefined;
+  const validator = validators?.[name];
+  if (typeof validator !== "function") {
+    throw new Error(`${context}: unknown validator "${name}" (register it in options.validators)`);
+  }
+  return validator;
 }
 
 function declaredTypes(node: JsonSchemaNode, context: string): readonly string[] {
@@ -140,20 +247,58 @@ function readGroups(root: JsonSchemaNode): readonly SettingGroup[] {
   return groups;
 }
 
-function toLeaf(key: string, node: JsonSchemaNode, groupIds: ReadonlySet<string>): SettingLeaf {
+function sortByOrder<T extends { readonly order?: number }>(items: readonly T[]): T[] {
+  if (!items.some((item) => item.order !== undefined)) return [...items];
+  return [...items].sort(
+    (left, right) =>
+      (left.order ?? Number.MAX_SAFE_INTEGER) - (right.order ?? Number.MAX_SAFE_INTEGER),
+  );
+}
+
+function groupAnnotation(
+  node: JsonSchemaNode,
+  groupIds: ReadonlySet<string>,
+  context: string,
+  inherited: InheritedAnnotations | undefined,
+): string {
+  const group = optionalString(node, "x-group", context) ?? inherited?.group;
+  if (group === undefined) throw new Error(`${context}: "x-group" must be a string`);
+  if (!groupIds.has(group)) {
+    throw new Error(`${context}: x-group "${group}" is not declared in "x-groups"`);
+  }
+  return group;
+}
+
+function summaryAnnotation(
+  node: JsonSchemaNode,
+  context: string,
+  inherited: InheritedAnnotations | undefined,
+): string {
+  const summary = optionalString(node, "x-summary", context) ?? inherited?.summary;
+  if (summary === undefined) throw new Error(`${context}: "x-summary" must be a string`);
+  return summary;
+}
+
+function toLeaf(
+  key: string,
+  node: JsonSchemaNode,
+  contextInfo: ParseContext,
+  inherited: InheritedAnnotations | undefined,
+): SettingLeaf {
   const context = `settings leaf "${key}"`;
   if (!isRecord(node)) throw new Error(`${context}: schema node must be an object`);
   declaredTypes(node, context);
   const label = requireString(node, "x-label", context);
-  const summary = requireString(node, "x-summary", context);
-  const group = requireString(node, "x-group", context);
-  if (!groupIds.has(group)) {
-    throw new Error(`${context}: x-group "${group}" is not declared in "x-groups"`);
-  }
+  const summary = summaryAnnotation(node, context, inherited);
+  const group = groupAnnotation(node, contextInfo.groupIds, context, inherited);
   const control = requireString(node, "x-control", context);
   const platform = optionalString(node, "x-platform", context);
   const env = optionalString(node, "x-env", context);
   const error = optionalString(node, "x-error", context);
+  const order = optionalNumber(node, "x-order", context);
+  const optional = optionalBoolean(node, "x-optional", context);
+  const requiresParentMessage = optionalString(node, "x-needs-parent", context);
+  const validate = readValidator(node, "x-validate", context, contextInfo.options.validators);
   const reload = node["x-reload"];
   if (reload !== undefined && typeof reload !== "boolean") {
     throw new Error(`${context}: "x-reload" must be a boolean`);
@@ -177,29 +322,276 @@ function toLeaf(key: string, node: JsonSchemaNode, groupIds: ReadonlySet<string>
     reload: reload === true,
     ...(node.default !== undefined ? { default: node.default } : {}),
     ...(error !== undefined ? { error } : {}),
+    ...(order !== undefined ? { order } : {}),
+    ...(optional !== undefined ? { optional } : {}),
+    ...(validate !== undefined ? { validate } : {}),
+    ...(requiresParentMessage !== undefined ? { requiresParentMessage } : {}),
     schema: node,
   };
 }
 
-function collectLeaves(
+function collectionBase(
+  key: string,
+  node: JsonSchemaNode,
+  control: ContainerControl,
+  contextInfo: ParseContext,
+  inherited: InheritedAnnotations | undefined,
+): SettingCollection {
+  const context = `settings collection "${key}"`;
+  declaredTypes(node, context);
+  const label = requireString(node, "x-label", context);
+  const summary = summaryAnnotation(node, context, inherited);
+  const group = groupAnnotation(node, contextInfo.groupIds, context, inherited);
+  const title = optionalString(node, "x-title", context) ?? label;
+  const order = optionalNumber(node, "x-order", context);
+  const optional = optionalBoolean(node, "x-optional", context) ?? false;
+  const removeWhenEmpty = optionalBoolean(node, "x-remove-when-empty", context) ?? false;
+  const fieldSummaryRaw = optionalString(node, "x-field-summary", context);
+  if (fieldSummaryRaw !== undefined && fieldSummaryRaw !== "join" && fieldSummaryRaw !== "count") {
+    throw new Error(`${context}: "x-field-summary" must be "join" or "count"`);
+  }
+  return {
+    kind: "collection",
+    key,
+    label,
+    summary,
+    group,
+    control,
+    title,
+    ...(order !== undefined ? { order } : {}),
+    schema: node,
+    optional,
+    nullable: false,
+    removeWhenEmpty,
+    fieldSummary: fieldSummaryRaw ?? "join",
+  };
+}
+
+function parseListItem(
+  key: string,
+  node: JsonSchemaNode,
+  contextInfo: ParseContext,
+  inherited: InheritedAnnotations | undefined,
+): SettingCollection {
+  const context = `settings collection "${key}"`;
+  if (!isRecord(node.items)) throw new Error(`${context}: list needs an "items" schema`);
+  declaredTypes(node.items, `${context} items`);
+  const base = collectionBase(key, node, "list", contextInfo, inherited);
+  const itemValidator = readValidator(
+    node,
+    "x-item-validator",
+    context,
+    contextInfo.options.validators,
+  );
+  return {
+    ...base,
+    ...(itemValidator !== undefined ? { itemValidator } : {}),
+  };
+}
+
+function parseChecklistItem(
+  key: string,
+  node: JsonSchemaNode,
+  contextInfo: ParseContext,
+  inherited: InheritedAnnotations | undefined,
+): SettingCollection {
+  const context = `settings collection "${key}"`;
+  if (!isRecord(node.items)) throw new Error(`${context}: checklist needs an "items" schema`);
+  declaredTypes(node.items, `${context} items`);
+  const raw = node.items.enum;
+  if (!Array.isArray(raw) || raw.length === 0) {
+    throw new Error(`${context}: checklist needs a non-empty "items.enum" array`);
+  }
+  const base = collectionBase(key, node, "checklist", contextInfo, inherited);
+  return { ...base, values: [...raw] };
+}
+
+function parseObjectBranch(
+  key: string,
+  node: JsonSchemaNode,
+): { branch: JsonSchemaNode; nullable: boolean } {
+  const context = `settings collection "${key}"`;
+  let nullable = false;
+  let branch: JsonSchemaNode | undefined;
+  if (Array.isArray(node.oneOf)) {
+    for (const candidate of node.oneOf) {
+      if (!isRecord(candidate)) continue;
+      const types = declaredTypes(candidate, context);
+      if (types.includes("null")) nullable = true;
+      if (types.includes("object") || candidate.properties !== undefined) branch = candidate;
+    }
+    if (branch === undefined) throw new Error(`${context}: object oneOf has no object branch`);
+  } else {
+    branch = node;
+  }
+  return { branch, nullable };
+}
+
+function parseObjectFields(
+  key: string,
+  properties: Readonly<Record<string, JsonSchemaNode>>,
+  contextInfo: ParseContext,
+  inherited: InheritedAnnotations,
+): readonly SettingNode[] {
+  const fields: SettingNode[] = [];
+  for (const [name, child] of Object.entries(properties)) {
+    if (!isRecord(child)) {
+      throw new Error(`settings schema: property "${key}.${name}" must be an object`);
+    }
+    if (child["x-hidden"] === true) continue;
+    fields.push(parseNode(`${key}.${name}`, child, contextInfo, inherited));
+  }
+  return sortByOrder(fields);
+}
+
+function parseObjectItem(
+  key: string,
+  node: JsonSchemaNode,
+  contextInfo: ParseContext,
+  inherited: InheritedAnnotations | undefined,
+): SettingCollection {
+  const context = `settings collection "${key}"`;
+  const { branch, nullable } = parseObjectBranch(key, node);
+  if (!isRecord(branch.properties)) {
+    throw new Error(`${context}: object needs a "properties" object`);
+  }
+  const base = collectionBase(key, node, "object", contextInfo, inherited);
+  const fields = parseObjectFields(key, branch.properties, contextInfo, {
+    group: base.group,
+    summary: base.summary,
+  });
+  return { ...base, nullable, fields };
+}
+
+function parseMapItem(
+  key: string,
+  node: JsonSchemaNode,
+  contextInfo: ParseContext,
+  inherited: InheritedAnnotations | undefined,
+): SettingCollection {
+  const context = `settings collection "${key}"`;
+  const additional = node.additionalProperties;
+  if (!isRecord(additional)) {
+    throw new Error(`${context}: map needs an object "additionalProperties" schema`);
+  }
+  const declared = declaredTypes(additional, `${context} value`);
+  const base = collectionBase(key, node, "map", contextInfo, inherited);
+  const keyValidator = readValidator(
+    node,
+    "x-key-validator",
+    context,
+    contextInfo.options.validators,
+  );
+  const valueValidator = readValidator(
+    node,
+    "x-value-validator",
+    context,
+    contextInfo.options.validators,
+  );
+  const itemNoun = optionalString(node, "x-item-noun", context);
+  const entrySummaryField = optionalString(node, "x-entry-summary-field", context);
+  const addTemplate = node["x-add-template"];
+  if (addTemplate !== undefined && !isRecord(addTemplate)) {
+    throw new Error(`${context}: "x-add-template" must be an object`);
+  }
+  let fields: readonly SettingNode[] | undefined;
+  if (additional.properties !== undefined) {
+    if (!isRecord(additional.properties)) {
+      throw new Error(`${context}: map entry "properties" must be an object`);
+    }
+    fields = parseObjectFields(`${key}.*`, additional.properties, contextInfo, {
+      group: base.group,
+      summary: base.summary,
+    });
+  } else if (declared.length === 0) {
+    throw new Error(`${context}: map value schema needs a "type" or "properties"`);
+  }
+  return {
+    ...base,
+    ...(keyValidator !== undefined ? { keyValidator } : {}),
+    ...(valueValidator !== undefined ? { valueValidator } : {}),
+    ...(itemNoun !== undefined ? { itemNoun } : {}),
+    ...(entrySummaryField !== undefined ? { entrySummaryField } : {}),
+    ...(addTemplate !== undefined ? { addTemplate } : {}),
+    ...(fields !== undefined ? { fields } : {}),
+  };
+}
+
+function parseNode(
+  key: string,
+  node: JsonSchemaNode,
+  contextInfo: ParseContext,
+  inherited: InheritedAnnotations | undefined,
+): SettingNode {
+  const context = `settings leaf "${key}"`;
+  if (!isRecord(node)) throw new Error(`${context}: schema node must be an object`);
+  const control = requireString(node, "x-control", context);
+  switch (control) {
+    case "list":
+      return parseListItem(key, node, contextInfo, inherited);
+    case "map":
+      return parseMapItem(key, node, contextInfo, inherited);
+    case "object":
+      return parseObjectItem(key, node, contextInfo, inherited);
+    case "checklist":
+      return parseChecklistItem(key, node, contextInfo, inherited);
+    default:
+      return toLeaf(key, node, contextInfo, inherited);
+  }
+}
+
+function collectRootProperties(
   properties: Readonly<Record<string, JsonSchemaNode>>,
   prefix: string,
-  groupIds: ReadonlySet<string>,
-  out: SettingLeaf[],
+  contextInfo: ParseContext,
+  entries: SettingNode[],
 ): void {
   for (const [name, node] of Object.entries(properties)) {
     if (!isRecord(node)) {
       throw new Error(`settings schema: property "${prefix}${name}" must be an object`);
     }
+    if (node["x-hidden"] === true) continue;
     const key = prefix === "" ? name : `${prefix}.${name}`;
-    if (node.properties !== undefined) {
+    if (node["x-control"] === undefined && node.properties !== undefined) {
       if (!isRecord(node.properties)) {
         throw new Error(`settings schema: property "${key}" has a non-object "properties"`);
       }
-      collectLeaves(node.properties, key, groupIds, out);
+      collectRootProperties(node.properties, key, contextInfo, entries);
       continue;
     }
-    out.push(toLeaf(key, node, groupIds));
+    entries.push(parseNode(key, node, contextInfo, undefined));
+  }
+}
+
+function registerNodes(node: SettingNode, nodes: Map<string, SettingNode>): void {
+  nodes.set(node.key, node);
+  if (isSettingCollection(node) && node.fields !== undefined) {
+    for (const child of node.fields) registerNodes(child, nodes);
+  }
+}
+
+function collectLeavesFromNode(node: SettingNode, out: SettingLeaf[]): void {
+  if (!isSettingCollection(node)) {
+    out.push(node);
+    return;
+  }
+  // Map entries are keyed at runtime; their template leaves are not fixed keys.
+  if (node.control === "map") return;
+  for (const child of node.fields ?? []) collectLeavesFromNode(child, out);
+}
+
+function validateControls(node: SettingNode, controls: ReadonlySet<string>): void {
+  if (isSettingCollection(node)) {
+    if (!(CONTAINER_CONTROLS as readonly string[]).includes(node.control)) {
+      throw new Error(`settings collection "${node.key}": unknown x-control "${node.control}"`);
+    }
+    for (const child of node.fields ?? []) validateControls(child, controls);
+    return;
+  }
+  if (!controls.has(node.control)) {
+    throw new Error(
+      `settings leaf "${node.key}": unknown x-control "${node.control}" (register it in options.controls)`,
+    );
   }
 }
 
@@ -219,18 +611,21 @@ export function readSettingsSchema(
   if (!isRecord(properties)) {
     throw new Error('settings schema: root needs an object "properties"');
   }
-  const leaves: SettingLeaf[] = [];
-  collectLeaves(properties, "", groupIds, leaves);
-  for (const leaf of leaves) {
-    if (!controls.has(leaf.control)) {
-      throw new Error(
-        `settings leaf "${leaf.key}": unknown x-control "${leaf.control}" (register it in options.controls)`,
-      );
-    }
+  const contextInfo: ParseContext = { groupIds, controls, options };
+  const entries: SettingNode[] = [];
+  collectRootProperties(properties, "", contextInfo, entries);
+  const orderedEntries = sortByOrder(entries);
+  const nodes = new Map<string, SettingNode>();
+  for (const entry of orderedEntries) {
+    registerNodes(entry, nodes);
+    validateControls(entry, controls);
   }
+  const leaves: SettingLeaf[] = [];
+  for (const entry of orderedEntries) collectLeavesFromNode(entry, leaves);
   const byKey = new Map(leaves.map((leaf) => [leaf.key, leaf]));
   return {
     groups,
+    entries: orderedEntries,
     leaves,
     leaf(key: string): SettingLeaf {
       const leaf = byKey.get(key);
@@ -240,6 +635,15 @@ export function readSettingsSchema(
     },
     leafOrUndefined(key: string): SettingLeaf | undefined {
       return byKey.get(key);
+    },
+    node(key: string): SettingNode {
+      const node = nodes.get(key);
+      if (node === undefined)
+        throw new Error(`no setting node for "${key}" in the settings schema`);
+      return node;
+    },
+    nodeOrUndefined(key: string): SettingNode | undefined {
+      return nodes.get(key);
     },
   };
 }
@@ -256,6 +660,8 @@ function matchesType(type: string, value: unknown): boolean {
       return typeof value === "number" && Number.isFinite(value);
     case "array":
       return Array.isArray(value);
+    case "null":
+      return value === null;
     case "object":
       return isRecord(value);
     default:

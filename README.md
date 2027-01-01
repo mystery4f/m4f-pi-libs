@@ -8,7 +8,7 @@ Shared Pi ecosystem libraries under the `@mystery4f/pi-*` npm scope.
 | --- | --- |
 | [@mystery4f/pi-boot](packages/pi-boot) | Atomic, content-addressed esbuild bundle preparation for Pi plugins. |
 | [@mystery4f/pi-preview](packages/pi-preview) | Pi-style terminal preview pages, screenshots and deterministic text snapshots. |
-| [@mystery4f/pi-settings](packages/pi-settings) | JSON Schema driven settings: leaves, validation, layered resolution, document edits and a host-agnostic page model. |
+| [@mystery4f/pi-settings](packages/pi-settings) | JSON Schema driven settings: collections, validation, layered resolution, document edits and a schema-driven draft editor. |
 
 ## Development
 

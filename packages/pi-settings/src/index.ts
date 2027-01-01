@@ -17,14 +17,17 @@ export { resolveSettings } from "./layers.js";
 export type {
   JsonSchemaNode,
   ReadSettingsSchemaOptions,
+  SettingCollection,
   SettingGroup,
   SettingLeaf,
+  SettingNode,
   SettingsSchema,
   ValidationFailure,
   ValidationResult,
 } from "./schema.js";
 export {
   BUILTIN_CONTROLS,
+  isSettingCollection,
   isValidSettingValue,
   leafAppliesToPlatform,
   readSettingsSchema,
