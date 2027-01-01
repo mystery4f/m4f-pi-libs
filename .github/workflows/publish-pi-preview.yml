@@ -16,13 +16,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           registry-url: https://registry.npmjs.org
           cache: npm
+      - run: npm install -g npm@12
       - run: npm ci
       - run: npm run check --workspace @mystery4f/pi-preview
       - run: npm run test --workspace @mystery4f/pi-preview
       - run: npm run build --workspace @mystery4f/pi-preview
       - run: npm publish --workspace @mystery4f/pi-preview --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
