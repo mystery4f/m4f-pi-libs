@@ -7,12 +7,16 @@ on:
       - "packages/pi-boot/**"
       - "tsconfig.base.json"
       - "biome.json"
+      - "package.json"
+      - "package-lock.json"
       - ".github/workflows/ci-pi-boot.yml"
   pull_request:
     paths:
       - "packages/pi-boot/**"
       - "tsconfig.base.json"
       - "biome.json"
+      - "package.json"
+      - "package-lock.json"
       - ".github/workflows/ci-pi-boot.yml"
   workflow_dispatch:
 
