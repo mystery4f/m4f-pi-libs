@@ -1,4 +1,8 @@
 {
   "files": [],
-  "references": [{ "path": "./packages/pi-boot" }, { "path": "./packages/pi-preview" }]
+  "references": [
+    { "path": "./packages/pi-boot" },
+    { "path": "./packages/pi-preview" },
+    { "path": "./packages/pi-settings" }
+  ]
 }

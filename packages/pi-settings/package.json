@@ -1,0 +1,44 @@
+{
+  "name": "@mystery4f/pi-settings",
+  "version": "0.1.0",
+  "description": "JSON Schema driven settings: leaf derivation, zero-dependency validation, layered resolution and a generic settings page model",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./ui": {
+      "types": "./dist/ui/index.d.ts",
+      "import": "./dist/ui/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mystery4f/m4f-pi-libs.git",
+    "directory": "packages/pi-settings"
+  },
+  "homepage": "https://github.com/mystery4f/m4f-pi-libs/tree/main/packages/pi-settings",
+  "bugs": {
+    "url": "https://github.com/mystery4f/m4f-pi-libs/issues"
+  },
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "check": "tsc -p tsconfig.dev.json",
+    "test": "vitest run",
+    "prepack": "npm run build"
+  }
+}
