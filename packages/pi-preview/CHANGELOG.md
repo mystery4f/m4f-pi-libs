@@ -4,4 +4,4 @@
 
 ### Minor Changes
 
-- First public release of both packages.
+- First public release: Pi terminal pages, measured Chromium screenshots, deterministic text snapshots, GIF encoding and validation helpers, and the `pi-preview` CLI. Compatibility: `0.1.x` fixes stay compatible; `0.2.0` is for breaking changes.

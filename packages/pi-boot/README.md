@@ -6,6 +6,10 @@ Pi loads extensions through jiti, so a TypeScript source tree costs one transfor
 every start. `@mystery4f/pi-boot` gives a plugin a tiny boot entry that reuses a compiled bundle
 when the source has not changed and rebuilds it when it has.
 
+## Compatibility
+
+`0.1.x` releases stay compatible with the `prepareBundle` API documented below; breaking API changes move to `0.2.0`. Requires Node >= 22.19.
+
 ## Usage
 
 ```ts

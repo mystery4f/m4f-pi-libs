@@ -63,3 +63,7 @@ await renderShots(
 const gif = writeGif({ frames: [{ data: composeFrame(frame, { width: 680, height: 360, padding: 16 })] } });
 const problems = validateGif(gif, { limits: { maxBytes: 1_048_576, maxLoopMs: 36_000 } });
 ```
+
+## Compatibility
+
+`0.1.x` releases stay compatible with the exported API and CLI documented here; breaking API changes move to `0.2.0`. Requires Node >= 22.19.

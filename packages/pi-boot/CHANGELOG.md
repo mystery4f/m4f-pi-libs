@@ -4,4 +4,4 @@
 
 ### Minor Changes
 
-- First public release of both packages.
+- First public release: content-addressed, atomic `prepareBundle` returning `{ bundleUrl, rebuilt }`, with `import.meta.url` rewriting, old-bundle pruning, shipped types, and esbuild support. Compatibility: `0.1.x` fixes stay compatible; `0.2.0` is for breaking changes.
