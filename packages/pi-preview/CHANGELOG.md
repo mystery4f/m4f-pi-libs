@@ -1,5 +1,11 @@
 # @mystery4f/pi-preview
 
+## 0.1.1
+
+### Patch Changes
+
+- Re-release through npm OIDC trusted publishing so the published packages carry provenance. No API changes.
+
 ## 0.1.0
 
 ### Minor Changes

@@ -1,6 +1,6 @@
 {
   "name": "@mystery4f/pi-preview",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Pi-style terminal preview pages, screenshots and deterministic text snapshots",
   "type": "module",
   "main": "./dist/index.js",
