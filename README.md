@@ -30,6 +30,8 @@ Versions are independent and managed with [Changesets](https://github.com/change
 A release uses package-prefixed tags such as `@mystery4f/pi-boot@0.1.0`. Scoped packages publish
 with public access and provenance through the per-package publish workflow.
 
+
+Before a package's first release, verify the npm identity with `npm whoami --registry=https://registry.npmjs.org`; the `@mystery4f` scope must be used by `mystery4f`. A new package cannot have a Trusted Publisher until it exists, so publish its first version through staged publishing and approve it manually. After that, configure the package's Trusted Publisher for its publish workflow; later tag-triggered releases use OIDC provenance without a token.
 To prepare a release:
 
 ```sh
