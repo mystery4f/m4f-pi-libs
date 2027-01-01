@@ -1,0 +1,43 @@
+{
+  "name": "@mystery4f/pi-boot",
+  "version": "0.0.0",
+  "description": "Atomic, content-addressed esbuild bundle preparation for Pi plugins",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mystery4f/m4f-pi-libs.git",
+    "directory": "packages/pi-boot"
+  },
+  "homepage": "https://github.com/mystery4f/m4f-pi-libs/tree/main/packages/pi-boot",
+  "bugs": {
+    "url": "https://github.com/mystery4f/m4f-pi-libs/issues"
+  },
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "esbuild": "0.28.2"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "check": "tsc -p tsconfig.dev.json",
+    "test": "vitest run",
+    "prepack": "npm run build"
+  }
+}
