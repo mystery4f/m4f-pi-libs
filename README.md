@@ -7,6 +7,7 @@ Shared Pi ecosystem libraries under the `@mystery4f/pi-*` npm scope.
 | Package | What it does |
 | --- | --- |
 | [@mystery4f/pi-boot](packages/pi-boot) | Atomic, content-addressed esbuild bundle preparation for Pi plugins. |
+| [@mystery4f/pi-preview](packages/pi-preview) | Pi-style terminal preview pages, screenshots and deterministic text snapshots. |
 
 ## Development
 

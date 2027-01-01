@@ -5,16 +5,12 @@ on:
     branches: [main]
     paths:
       - "packages/pi-boot/**"
-      - "package.json"
-      - "package-lock.json"
       - "tsconfig.base.json"
       - "biome.json"
       - ".github/workflows/ci-pi-boot.yml"
   pull_request:
     paths:
       - "packages/pi-boot/**"
-      - "package.json"
-      - "package-lock.json"
       - "tsconfig.base.json"
       - "biome.json"
       - ".github/workflows/ci-pi-boot.yml"

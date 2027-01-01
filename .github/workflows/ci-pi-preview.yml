@@ -1,0 +1,37 @@
+name: ci-pi-preview
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "packages/pi-preview/**"
+      - "package.json"
+      - "package-lock.json"
+      - "tsconfig.base.json"
+      - "biome.json"
+      - ".github/workflows/ci-pi-preview.yml"
+  pull_request:
+    paths:
+      - "packages/pi-preview/**"
+      - "package.json"
+      - "package-lock.json"
+      - "tsconfig.base.json"
+      - "biome.json"
+      - ".github/workflows/ci-pi-preview.yml"
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run check --workspace @mystery4f/pi-preview
+      - run: npm run lint
+      - run: npm run test --workspace @mystery4f/pi-preview
+      - run: npm run build --workspace @mystery4f/pi-preview
+      - run: node packages/pi-preview/dist/cli.js --help

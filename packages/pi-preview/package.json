@@ -1,0 +1,58 @@
+{
+  "name": "@mystery4f/pi-preview",
+  "version": "0.0.0",
+  "description": "Pi-style terminal preview pages, screenshots and deterministic text snapshots",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "bin": {
+    "pi-preview": "./dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mystery4f/m4f-pi-libs.git",
+    "directory": "packages/pi-preview"
+  },
+  "homepage": "https://github.com/mystery4f/m4f-pi-libs/tree/main/packages/pi-preview",
+  "bugs": {
+    "url": "https://github.com/mystery4f/m4f-pi-libs/issues"
+  },
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "pngjs": "7.0.0"
+  },
+  "peerDependencies": {
+    "playwright-core": ">=1.40.0"
+  },
+  "peerDependenciesMeta": {
+    "playwright-core": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/pngjs": "6.0.5",
+    "playwright-core": "1.65.1"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "check": "tsc -p tsconfig.dev.json",
+    "test": "vitest run",
+    "prepack": "npm run build"
+  }
+}
