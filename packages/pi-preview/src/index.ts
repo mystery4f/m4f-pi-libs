@@ -1,4 +1,15 @@
 export {
+  type ComposeFrameOptions,
+  composeFrame,
+  type FrameImage,
+  type GifFrameInfo,
+  type GifFrameInput,
+  type GifInfo,
+  readGif,
+  type WriteGifOptions,
+  writeGif,
+} from "./gif.js";
+export {
   type AnsiRun,
   type AnsiStyle,
   ansiRuns,
@@ -28,10 +39,12 @@ export {
   screenshot,
 } from "./screenshot.js";
 export {
+  cropBlankLines,
   diffFrameText,
   type FrameDiff,
   formatFrameDiff,
   formatFrames,
+  isBlankLine,
   parseFrameText,
   stripAnsi,
   type TextFrame,
@@ -45,3 +58,23 @@ export {
   type Theme,
   visibleWidth,
 } from "./theme.js";
+export {
+  buildGifManifest,
+  bytesIdentical,
+  DEFAULT_GIF_LIMITS,
+  type GifFrameSpec,
+  type GifLimits,
+  type GifManifest,
+  type GifManifestFrame,
+  type GifSpec,
+  type GifValidationOptions,
+  validateGif,
+} from "./validation.js";
+export {
+  comparePngFiles,
+  DEFAULT_SSIM_THRESHOLD,
+  type PngImage,
+  readPng,
+  ssim,
+  type VisualComparison,
+} from "./visual.js";

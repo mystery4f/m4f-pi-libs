@@ -26,6 +26,30 @@ export function stripAnsi(line: string): string {
   return line.replace(ANSI, "").trimEnd();
 }
 
+/** True when a line carries no visible text, ANSI colours included. */
+export function isBlankLine(line: string): boolean {
+  return stripAnsi(line).trim() === "";
+}
+
+/**
+ * Trim the blank tail a terminal-height render leaves behind and collapse
+ * runs of blank rows to one, so a screenshot follows its content instead of
+ * a fixed viewport.
+ */
+export function cropBlankLines(lines: readonly string[]): string[] {
+  const kept: string[] = [];
+  for (const line of lines) {
+    if (isBlankLine(line)) {
+      if (kept.length === 0 || isBlankLine(kept.at(-1) ?? "")) continue;
+      kept.push("");
+    } else {
+      kept.push(line);
+    }
+  }
+  while (kept.length > 0 && isBlankLine(kept.at(-1) ?? "")) kept.pop();
+  return kept;
+}
+
 /** The dump's own text: a header per frame with its row count, then the rows. */
 export function formatFrames(frames: readonly TextFrame[]): string {
   const out: string[] = [];
