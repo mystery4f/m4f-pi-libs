@@ -7,10 +7,8 @@ The package has no runtime dependencies. Requires Node >= 22.19.
 
 ## Entry points
 
-- `@mystery4f/pi-settings` — headless core: schema reading, validation, layered resolution and
-  JSON-pointer document editing.
-- `@mystery4f/pi-settings/ui` — view models, key reducer, line renderers, text width helpers and
-  default themes. The host owns the frame, focus, scheduling and actual file writes.
+- `@mystery4f/pi-settings` — headless core: schema reading, validation, config-file loading and defaults, locks, backup/atomic writes, layered resolution and JSON-pointer document editing.
+- `@mystery4f/pi-settings/ui` — view models, key reducer, line renderers, text width helpers and default themes. The host owns the frame, focus, scheduling and business-specific semantics.
 
 The library never assumes a top-level key such as `settings`. The caller passes the settings
 section schema fragment and, for document edits, the JSON pointer of that section in the config
@@ -86,6 +84,36 @@ const next = setAtPointer(configDocument, "/settings", {
 - `parseJsonPointer`, `getAtPointer`, `setAtPointer`, `setSettingValue` and `removeSettingValue`
   edit a document immutably, creating intermediate objects as needed and pruning empty groups.
   `setAtPointer` keeps sibling keys and can stamp a root meta key first without duplicating it.
+
+## Config files
+
+The core module also owns the schema-driven config file layer used by plugins. Hosts keep business
+validation and warning wording; the library supplies file handling and schema-derived defaults:
+
+```ts
+import {
+  buildSchemaDefaults,
+  loadConfigDraft,
+  mergeMissingDefaults,
+  saveConfigFile,
+  validateSchemaDocument,
+  withConfigLock,
+  writeConfigDocument,
+} from "@mystery4f/pi-settings";
+```
+
+- `buildSchemaDefaults(schema, { overrides })` collects JSON Schema `default` values and applies
+  dot-path overrides; `mergeMissingDefaults(document, defaults)` preserves existing values, unknown
+  keys and key order while adding missing defaults.
+- `validateSchemaDocument(schema, value)` validates types, enums, bounds, string/array limits,
+  object `required`/`properties`/`additionalProperties`/`propertyNames` and `oneOf`/`anyOf`/`not`,
+  returning structured issues with dotted paths.
+- `loadConfigFile` / `loadConfigFileSync` return structured missing/empty/parse/shape/read failures
+  without throwing; `loadConfigDraft` merges schema defaults into a loaded document for editing.
+- `writeConfigDocument`, `fillConfigFileDefaults` and `saveConfigFile` handle `$schema` meta-key
+  ordering, byte comparison, backups, atomic replacement and validation refusal.
+- `withFileLock`, `withConfigLock`, `configLockPath` and `atomicWrite` provide reentrant-safe file
+  locks and atomic persistence shared by stores and settings writers.
 
 ## UI usage
 

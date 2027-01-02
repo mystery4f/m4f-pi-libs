@@ -1,3 +1,40 @@
+export type {
+  ConfigDraft,
+  ConfigDraftLoadResult,
+  ConfigDraftOptions,
+  ConfigFileError,
+  ConfigFileFailureKind,
+  ConfigFileLoadResult,
+  ConfigLockFunctions,
+  ConfigSchemaIssue,
+  ConfigWriteOutcome,
+  ConfigWriteOutcomeValue,
+  FillConfigDefaultsOptions,
+  FillConfigDefaultsOutcome,
+  FillConfigDefaultsResult,
+  LeadingMetaResult,
+  LoadedConfigFile,
+  MergedDefaults,
+  SaveConfigFileOptions,
+  SaveConfigFileOutcome,
+  SaveConfigFileResult,
+  SchemaDefaultsOptions,
+  WriteConfigDocumentOptions,
+} from "./config-store.js";
+export {
+  buildSchemaDefaults,
+  configLockPath,
+  fillConfigFileDefaults,
+  loadConfigDraft,
+  loadConfigFile,
+  loadConfigFileSync,
+  mergeMissingDefaults,
+  saveConfigFile,
+  validateSchemaDocument,
+  withConfigLock,
+  withLeadingMeta,
+  writeConfigDocument,
+} from "./config-store.js";
 export type { JsonObject, SetAtPointerOptions } from "./document.js";
 export {
   getAtPointer,
@@ -6,6 +43,22 @@ export {
   setAtPointer,
   setSettingValue,
 } from "./document.js";
+export type {
+  AcquireOwnerLockOptions,
+  AtomicWriteOptions,
+  FileLockOptions,
+  OwnerLockHandle,
+  OwnerLockKind,
+  RenameWithRetryOptions,
+} from "./file-lock.js";
+export {
+  acquireOwnerLock,
+  atomicWrite,
+  reclaimStaleLock,
+  renameWithRetry,
+  withFileLock,
+  withOwnerTokenLock,
+} from "./file-lock.js";
 export type {
   LayerIssue,
   ResolvedSettings,
