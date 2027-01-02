@@ -1,6 +1,6 @@
 {
   "name": "@mystery4f/pi-utils",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Pure, zero-dependency helpers shared by Pi plugins",
   "type": "module",
   "main": "./dist/index.js",
