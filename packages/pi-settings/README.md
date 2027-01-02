@@ -149,7 +149,7 @@ const panel = new SettingsEditorPanel({ theme, model, configPath: "/path/config.
 
 - `SettingsEditorModel` owns the page stack (root tabs, list/map/fields/checklist pages), inline edit
   buffers, validation messages, dirty tracking, save and second-cancel discard.
-- `SettingsEditorPanel.render(width)` renders the framed editor with tabs, status and edit footer;
+- `SettingsEditorPanel.render(width)` renders the unboxed editor with an accent-bar title, config-path subtitle, tab pills, bar-marked rows, a fixed detail block, status and an edit footer;
   hosts may pass `EditorRenderHooks` to customize titles, hints, banners, map/root row text and field
   labels/values without forking the state machine.
 - Low-level helpers in `@mystery4f/pi-settings/ui` edit draft documents in place (`setPath`,

@@ -15,6 +15,7 @@ import {
   setMapEntryValue,
   stripEditorAnsi,
   toggleChecklistValue,
+  visibleWidth,
 } from "../src/ui/index.js";
 
 const SCHEMA_JSON: JsonSchemaNode = {
@@ -277,9 +278,47 @@ describe("schema-driven editor model", () => {
     const text = stripEditorAnsi(panel.render(120)).join("\n");
     expect(text).toContain("Config (unsaved) · Domain detectors / rust");
     expect(text).toContain("Set a description and at least one OS or hostname.");
-    expect(text).toContain("❯ Description");
+    expect(text).toContain("▎Description");
     expect(text).toContain("OS");
     expect(text).toContain("Hostnames");
     expect(text).toContain("Enter edit/open");
+  });
+
+  it("matches the pretty-task settings visual shell", () => {
+    const document: Record<string, unknown> = { active: ["alpha"] };
+    const model = new SettingsEditorModel({
+      document,
+      schema: makeSchema(),
+      platform: "linux",
+      keybindings,
+      save: async () => ({ ok: true, value: { changed: false } }),
+    });
+    const panel = new SettingsEditorPanel({
+      theme: PLAIN_SETTINGS_THEME,
+      model,
+      configPath: "/tmp/settings.json",
+      visibleRows: 12,
+    });
+    const lines = stripEditorAnsi(panel.render(120));
+    expect(lines[0]).toBe("▍ Config");
+    expect(lines[1]).toBe("  /tmp/settings.json");
+    expect(lines[2]).toBe("");
+    const tabs = lines[3] ?? "";
+    expect(tabs).toContain(" All ");
+    expect(tabs).toContain(" Domains ");
+    expect(lines).toContain(" DOMAINS");
+    expect(lines.some((line) => line.startsWith("▎Active domains"))).toBe(true);
+    expect(lines.some((line) => line.includes("Domains active for this user."))).toBe(true);
+    expect(lines.some((line) => line.includes("key: active"))).toBe(true);
+    expect(lines.some((line) => line.trimStart().startsWith("─"))).toBe(true);
+    expect(lines.join("\n")).not.toMatch(/[╭╰│]/u);
+    for (const line of lines) expect(visibleWidth(line)).toBeLessThanOrEqual(120);
+    expect(lines.length).toBe(14);
+
+    panel.handleInput("\t");
+    const domains = stripEditorAnsi(panel.render(120));
+    expect(domains.length).toBe(lines.length);
+    expect(domains.join("\n")).not.toContain(" DOMAINS");
+    expect(domains[0]).toBe("▍ Config");
   });
 });
