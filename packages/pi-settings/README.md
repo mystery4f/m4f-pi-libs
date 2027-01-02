@@ -25,7 +25,7 @@ The settings schema is the section schema itself, with a required root `x-groups
 | `x-summary` | leaf | One-line description shown in the detail block. |
 | `x-group` | leaf | Group id declared in `x-groups`. |
 | `x-control` | leaf | Control kind: built-ins `toggle`, `enum`, `number`, `text`, or a host control registered through `readSettingsSchema(root, { controls })`. |
-| `x-env` | leaf | Optional environment variable name shown as provenance. |
+| `x-env` | leaf | Optional environment variable name; feeds the environment layer and is shown as provenance. |
 | `x-reload` | leaf | Boolean; `true` marks a value that takes effect only after reload. |
 | `x-platform` | leaf | Optional frontend platform filter: `"win32"`, `"posix"` or an exact platform string. |
 | `x-error` | leaf | Sentence fragment used in validation errors, e.g. `must be a positive whole number of bytes`. |
@@ -84,6 +84,32 @@ const next = setAtPointer(configDocument, "/settings", {
 - `parseJsonPointer`, `getAtPointer`, `setAtPointer`, `setSettingValue` and `removeSettingValue`
   edit a document immutably, creating intermediate objects as needed and pruning empty groups.
   `setAtPointer` keeps sibling keys and can stamp a root meta key first without duplicating it.
+
+## Environment layers
+
+Leaves annotated with `x-env` can be read from an environment map through the schema-driven
+environment layer:
+
+```ts
+import { parseEnvValue, readEnvLayer } from "@mystery4f/pi-settings";
+
+const parsed = readEnvLayer(schema, {
+  env: process.env,
+  platform: process.platform,
+  keys: ["outputCapBytes", "notify"],
+});
+// parsed.values: accepted values keyed by dotted leaf key
+// parsed.issues: [{ key, env, raw, message }] for rejected values
+```
+
+- `parseEnvValue(leaf, raw)` parses one raw environment string for a scalar leaf (integer/number,
+  string with enum or length limits, boolean `true`/`false`), using `x-error` when declared and
+  listing allowed enum values on rejection; it never throws.
+- `readEnvLayer(schema, options?)` walks leaves with `x-env` in schema order, honoring optional
+  `env`, `platform` and `keys` filters; accepted values go to `values` and rejected values become
+  `issues` instead of throwing.
+- Hosts still own unknown-key policy (for example a variable prefix), cross-key rules (shell/path
+  pairing, platform exclusivity, path probing) and whether to throw or warn.
 
 ## Config files
 

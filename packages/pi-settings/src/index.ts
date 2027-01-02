@@ -44,6 +44,13 @@ export {
   setSettingValue,
 } from "./document.js";
 export type {
+  EnvValueIssue,
+  EnvValueResult,
+  ParsedEnvLayer,
+  ReadEnvLayerOptions,
+} from "./env.js";
+export { parseEnvValue, readEnvLayer } from "./env.js";
+export type {
   AcquireOwnerLockOptions,
   AtomicWriteOptions,
   FileLockOptions,
