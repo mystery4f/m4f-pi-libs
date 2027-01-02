@@ -1,0 +1,27 @@
+name: publish-pi-utils
+
+on:
+  push:
+    tags:
+      - "@mystery4f/pi-utils@*"
+  workflow_dispatch:
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          cache: npm
+      - run: npm install -g npm@12
+      - run: npm ci
+      - run: npm run check --workspace @mystery4f/pi-utils
+      - run: npm run test --workspace @mystery4f/pi-utils
+      - run: npm run build --workspace @mystery4f/pi-utils
+      - run: npm publish --workspace @mystery4f/pi-utils --provenance --access public

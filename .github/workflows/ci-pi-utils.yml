@@ -1,0 +1,36 @@
+name: ci-pi-utils
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "packages/pi-utils/**"
+      - "tsconfig.base.json"
+      - "biome.json"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/ci-pi-utils.yml"
+  pull_request:
+    paths:
+      - "packages/pi-utils/**"
+      - "tsconfig.base.json"
+      - "biome.json"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/ci-pi-utils.yml"
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run check --workspace @mystery4f/pi-utils
+      - run: npm run lint
+      - run: npm run test --workspace @mystery4f/pi-utils
+      - run: npm run build --workspace @mystery4f/pi-utils
